@@ -1,0 +1,110 @@
+:root {
+  --bg: #f6f7f9;
+  --panel: #ffffff;
+  --text: #1f2328;
+  --muted: #6b7280;
+  --border: #d8dee4;
+  --accent: #1f6feb;
+  --green: #1a7f37;
+  --red: #cf222e;
+  font-family: "Segoe UI", system-ui, sans-serif;
+  font-size: 14px;
+  color: var(--text);
+  background: var(--bg);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0d1117;
+    --panel: #161b22;
+    --text: #e6edf3;
+    --muted: #8b949e;
+    --border: #30363d;
+    --accent: #4493f8;
+    --green: #3fb950;
+    --red: #f85149;
+  }
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { display: flex; flex-direction: column; }
+
+input, button { font: inherit; color: inherit; }
+input:not([type="checkbox"]) {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 6px 10px;
+  width: 100%;
+}
+input:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+input:invalid { border-color: var(--red); }
+button {
+  border: 1px solid var(--border);
+  background: var(--panel);
+  border-radius: 6px;
+  padding: 6px 14px;
+  cursor: pointer;
+}
+button:disabled { opacity: 0.6; cursor: default; }
+button.primary { background: var(--green); border-color: var(--green); color: #fff; font-weight: 600; padding: 9px 16px; }
+button.link { border: none; background: none; color: var(--accent); padding: 0; }
+code, .mono { font-family: Consolas, "Cascadia Mono", monospace; font-size: 12.5px; }
+.muted { color: var(--muted); }
+
+.topbar {
+  display: flex; align-items: center; gap: 16px;
+  padding: 10px 16px; background: var(--panel); border-bottom: 1px solid var(--border);
+}
+.topbar h1 { font-size: 17px; margin: 0; }
+.root-form { display: flex; gap: 6px; flex: 1; max-width: 420px; }
+.tools { display: flex; gap: 10px; margin-left: auto; flex-wrap: wrap; }
+.tool { font-size: 12.5px; cursor: help; }
+.tool.ok { color: var(--green); }
+.tool.bad { color: var(--red); }
+
+.layout { flex: 1; display: grid; grid-template-columns: 340px 1fr; min-height: 0; }
+.list-pane {
+  display: flex; flex-direction: column; gap: 8px; padding: 12px;
+  border-right: 1px solid var(--border); min-height: 0;
+}
+.folder-list { list-style: none; margin: 0; padding: 0; overflow-y: auto; flex: 1; }
+.folder-list li {
+  display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  padding: 7px 10px; border-radius: 6px; cursor: pointer;
+}
+.folder-list li:hover { background: var(--panel); }
+.folder-list li.active { background: var(--accent); color: #fff; }
+.folder-list li.active .badge { border-color: rgba(255,255,255,.6); color: #fff; }
+.folder-list .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.list-pane p { margin: 0; font-size: 12px; }
+
+.badges { display: flex; gap: 4px; flex-shrink: 0; }
+.badge { font-size: 11px; border: 1px solid; border-radius: 10px; padding: 0 7px; white-space: nowrap; }
+.badge.green { color: var(--green); }
+.badge.blue { color: var(--accent); }
+.badge.gray { color: var(--muted); }
+
+.detail-pane { display: flex; flex-direction: column; padding: 16px 20px; gap: 14px; min-height: 0; overflow-y: auto; }
+.empty { padding: 40px 0; text-align: center; }
+.publish-form { display: flex; flex-direction: column; gap: 10px; max-width: 640px; }
+.publish-form h2 { margin: 0; font-size: 20px; }
+.publish-form p { margin: 0; }
+.publish-form label { display: flex; flex-direction: column; gap: 4px; font-weight: 600; font-size: 13px; }
+.checks { display: flex; flex-direction: column; gap: 6px; }
+.publish-form label.check { flex-direction: row; align-items: center; gap: 8px; font-weight: normal; }
+.steps { margin: 4px 0; padding-left: 20px; font-size: 12.5px; line-height: 1.6; }
+.publish-form .primary { align-self: flex-start; }
+
+.log-wrap { flex: 1; display: flex; flex-direction: column; min-height: 160px; }
+.log-head { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+.log {
+  flex: 1; margin: 0; padding: 10px; overflow: auto;
+  background: #0d1117; color: #c9d1d9; border-radius: 6px;
+  font-family: Consolas, "Cascadia Mono", monospace; font-size: 12px; white-space: pre-wrap;
+}
+.log .l-cmd { color: #79c0ff; }
+.log .l-ok { color: #3fb950; }
+.log .l-error { color: #f85149; font-weight: 600; }
+.log .l-info { color: #d2a8ff; }
+.log .l-out { color: #8b949e; }
+.log a { color: #58a6ff; }

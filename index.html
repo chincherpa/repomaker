@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="stylesheet" href="/src/styles.css" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>RepoMaker</title>
+    <script type="module" src="/src/main.ts" defer></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <h1>RepoMaker</h1>
+      <form id="root-form" class="root-form">
+        <input id="root-input" spellcheck="false" />
+        <button type="submit">Laden</button>
+      </form>
+      <div id="tools" class="tools"></div>
+    </header>
+
+    <main class="layout">
+      <section class="list-pane">
+        <input id="filter" placeholder="Ordner filtern…" spellcheck="false" />
+        <ul id="folder-list" class="folder-list"></ul>
+        <p id="list-status" class="muted"></p>
+      </section>
+
+      <section class="detail-pane">
+        <div id="empty" class="empty muted">Links einen Ordner auswählen.</div>
+
+        <form id="publish-form" class="publish-form" hidden>
+          <h2 id="sel-name"></h2>
+          <p id="sel-path" class="muted mono"></p>
+          <div id="sel-badges" class="badges"></div>
+
+          <label>Repository-Name
+            <input id="repo-name" required pattern="[A-Za-z0-9._\-]+" spellcheck="false" />
+          </label>
+          <label>Beschreibung (optional)
+            <input id="repo-desc" />
+          </label>
+          <label>Commit-Nachricht
+            <input id="commit-msg" value="Initial commit" />
+          </label>
+
+          <div class="checks">
+            <label class="check"><input type="checkbox" id="private" checked /> Privates Repository</label>
+            <label class="check"><input type="checkbox" id="pnpm-init" /> <span><code>pnpm init</code> ausführen, falls keine package.json existiert</span></label>
+          </div>
+
+          <ol class="steps muted">
+            <li><code>git init -b main</code> (falls noch kein Repo)</li>
+            <li>Standard-<code>.gitignore</code> für pnpm-Projekte anlegen bzw. ergänzen</li>
+            <li><code>git add -A</code> &amp; <code>git commit</code></li>
+            <li><code>gh repo create … --source=. --push</code></li>
+          </ol>
+
+          <button id="publish-btn" type="submit" class="primary">Auf GitHub veröffentlichen</button>
+        </form>
+
+        <div class="log-wrap">
+          <div class="log-head">
+            <span>Protokoll</span>
+            <button id="clear-log" type="button" class="link">leeren</button>
+          </div>
+          <pre id="log" class="log"></pre>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>
