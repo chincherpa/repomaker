@@ -6,13 +6,29 @@ ausgewählten Ordner mit einem Klick als GitHub-Repository.
 ## Was beim Klick auf „Auf GitHub veröffentlichen“ passiert
 
 1. `git init -b main` – nur falls der Ordner noch kein Git-Repo ist
-2. `.gitignore` für pnpm-/Node-Projekte anlegen; existiert schon eine, werden nur fehlende Einträge ergänzt
+2. `.gitignore` passend zum Projekttyp anlegen; existiert schon eine, werden nur fehlende Einträge ergänzt
 3. optional `pnpm init`, falls keine `package.json` vorhanden ist
 4. `git add -A` und `git commit -m "<Nachricht>"`
 5. `gh repo create <name> --private|--public --source=. --remote=origin --push`
    (gibt es schon einen Remote `origin`, wird stattdessen nur `git push -u origin HEAD` ausgeführt)
 
 Alle Befehle und ihre Ausgaben erscheinen im Protokoll unten rechts.
+
+## Projekttyp-Erkennung für die `.gitignore`
+
+Durchsucht werden der Projektordner und seine direkten Unterordner (ohne `node_modules`, `target`,
+`dist`, `build`, `venv` und versteckte Ordner):
+
+| Typ | Key-Files | Regeln u. a. |
+|---|---|---|
+| Python | `pyproject.toml`, `requirements.txt`, `setup.py`, `setup.cfg`, `Pipfile`, `uv.lock`, `poetry.lock`, `environment.yml`, `*.py` in der Wurzel | `__pycache__/`, `.venv/`, `*.egg-info/`, `.pytest_cache/`, `.ruff_cache/` |
+| pnpm / Node | `package.json`, `pnpm-lock.yaml`, `pnpm-workspace.yaml` | `node_modules/`, `dist/`, `.vite/`, `*.tsbuildinfo` |
+| Rust | `Cargo.toml` | `/target/` bzw. `/<unterordner>/target/` |
+| Tauri | `tauri.conf.json`, `tauri.conf.json5`, `Tauri.toml` | `/src-tauri/target/`, `/src-tauri/gen/schemas` |
+
+Dazu kommen immer allgemeine Regeln (`.env*`, Logs, Editor- und Windows-Dateien). Die erkannten
+Typen sind in der App als Häkchen vorbelegt und lassen sich ändern; eine Vorschau zeigt die
+resultierende `.gitignore`. `Cargo.lock` und `pnpm-lock.yaml` werden bewusst committet.
 
 ## Voraussetzungen (einmalig)
 

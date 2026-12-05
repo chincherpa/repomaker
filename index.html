@@ -42,6 +42,21 @@
             <input id="commit-msg" value="Initial commit" />
           </label>
 
+          <fieldset class="kinds">
+            <legend>Projekttypen für die .gitignore</legend>
+            <div class="kind-row">
+              <label class="check"><input type="checkbox" name="kind" value="python" /> Python</label>
+              <label class="check"><input type="checkbox" name="kind" value="node" /> pnpm / Node</label>
+              <label class="check"><input type="checkbox" name="kind" value="rust" /> Rust</label>
+              <label class="check"><input type="checkbox" name="kind" value="tauri" /> Tauri</label>
+            </div>
+            <p id="evidence" class="muted mono"></p>
+            <details id="gi-details">
+              <summary id="gi-summary">Vorschau .gitignore</summary>
+              <pre id="gi-preview" class="gi-preview"></pre>
+            </details>
+          </fieldset>
+
           <div class="checks">
             <label class="check"><input type="checkbox" id="private" checked /> Privates Repository</label>
             <label class="check"><input type="checkbox" id="pnpm-init" /> <span><code>pnpm init</code> ausführen, falls keine package.json existiert</span></label>
@@ -49,7 +64,7 @@
 
           <ol class="steps muted">
             <li><code>git init -b main</code> (falls noch kein Repo)</li>
-            <li>Standard-<code>.gitignore</code> für pnpm-Projekte anlegen bzw. ergänzen</li>
+            <li><code>.gitignore</code> passend zu den gewählten Typen anlegen bzw. fehlende Einträge ergänzen</li>
             <li><code>git add -A</code> &amp; <code>git commit</code></li>
             <li><code>gh repo create … --source=. --push</code></li>
           </ol>

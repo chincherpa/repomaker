@@ -7,6 +7,7 @@ use std::path::{Path, PathBuf};
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter};
 
+use gitignore::Kind;
 use runner::{run, run_ok, Runner};
 
 #[derive(Serialize)]
@@ -18,6 +19,7 @@ struct FolderInfo {
     has_remote: bool,
     has_package_json: bool,
     has_gitignore: bool,
+    kinds: Vec<Kind>,
 }
 
 /// Listet alle direkten Unterordner von `root` auf (versteckte Ordner werden ausgelassen).
@@ -42,6 +44,7 @@ fn list_folders(root: String) -> Result<Vec<FolderInfo>, String> {
                 is_git_repo,
                 has_package_json: path.join("package.json").is_file(),
                 has_gitignore: path.join(".gitignore").is_file(),
+                kinds: gitignore::detect(&path).kinds,
                 path: path.to_string_lossy().to_string(),
                 name,
             })
@@ -57,6 +60,30 @@ fn git_has_origin(path: &Path) -> bool {
     fs::read_to_string(path.join(".git").join("config"))
         .map(|c| c.contains("[remote \"origin\"]"))
         .unwrap_or(false)
+}
+
+/// Erkennt Projekttypen anhand von Key-Files (Wurzel + direkte Unterordner).
+#[tauri::command]
+fn detect_project(path: String) -> gitignore::Detection {
+    gitignore::detect(Path::new(&path))
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct GitignorePreview {
+    exists: bool,
+    added: usize,
+    content: String,
+}
+
+/// Zeigt, wie die .gitignore nach dem Veröffentlichen aussehen würde.
+#[tauri::command]
+fn preview_gitignore(path: String, kinds: Vec<Kind>) -> GitignorePreview {
+    let dir = Path::new(&path);
+    let template = gitignore::build(&kinds, &gitignore::detect(dir));
+    let existing = fs::read_to_string(dir.join(".gitignore")).ok();
+    let m = gitignore::merge(existing.as_deref(), &template);
+    GitignorePreview { exists: existing.is_some(), added: m.added, content: m.content }
 }
 
 #[derive(Serialize)]
@@ -105,6 +132,7 @@ struct PublishOptions {
     private: bool,
     pnpm_init: bool,
     commit_message: String,
+    kinds: Vec<Kind>,
 }
 
 #[derive(Clone, Serialize)]
@@ -156,8 +184,20 @@ fn publish_blocking(app: &AppHandle, opts: PublishOptions) -> Result<String, Str
         r.step("git", &["init", "-b", "main"])?;
     }
 
-    // 2) .gitignore
-    match gitignore::ensure(&dir.join(".gitignore")) {
+    // 2) .gitignore passend zu den gewählten Projekttypen
+    let mut kinds = opts.kinds.clone();
+    if opts.pnpm_init && !kinds.contains(&Kind::Node) {
+        kinds.push(Kind::Node);
+    }
+    let detection = gitignore::detect(&dir);
+    if !detection.evidence.is_empty() {
+        emit(app, "info", format!("Erkannt: {}", detection.evidence.join(", ")));
+    }
+    let mut names = vec!["Allgemein".to_string()];
+    names.extend(kinds.iter().map(|k| format!("{k:?}")));
+    emit(app, "info", format!(".gitignore-Vorlagen: {}", names.join(", ")));
+    let template = gitignore::build(&kinds, &detection);
+    match gitignore::ensure(&dir.join(".gitignore"), &template) {
         Ok(gitignore::Outcome::Created) => emit(app, "ok", ".gitignore erstellt"),
         Ok(gitignore::Outcome::Extended(n)) => {
             emit(app, "ok", format!(".gitignore um {n} Einträge ergänzt"))
@@ -237,7 +277,13 @@ fn publish_blocking(app: &AppHandle, opts: PublishOptions) -> Result<String, Str
 pub fn run_app() {
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
-        .invoke_handler(tauri::generate_handler![list_folders, check_tools, publish])
+        .invoke_handler(tauri::generate_handler![
+            list_folders,
+            check_tools,
+            detect_project,
+            preview_gitignore,
+            publish
+        ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }

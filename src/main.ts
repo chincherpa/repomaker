@@ -2,6 +2,21 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { openUrl } from "@tauri-apps/plugin-opener";
 
+type Kind = "python" | "node" | "rust" | "tauri";
+
+const KIND_LABEL: Record<Kind, string> = { python: "Python", node: "pnpm", rust: "Rust", tauri: "Tauri" };
+
+interface Detection {
+  kinds: Kind[];
+  evidence: string[];
+}
+
+interface GitignorePreview {
+  exists: boolean;
+  added: number;
+  content: string;
+}
+
 interface FolderInfo {
   name: string;
   path: string;
@@ -9,6 +24,7 @@ interface FolderInfo {
   hasRemote: boolean;
   hasPackageJson: boolean;
   hasGitignore: boolean;
+  kinds: Kind[];
 }
 
 interface ToolStatus {
@@ -40,6 +56,10 @@ const privateBox = $<HTMLInputElement>("private");
 const pnpmInit = $<HTMLInputElement>("pnpm-init");
 const publishBtn = $<HTMLButtonElement>("publish-btn");
 const logEl = $<HTMLPreElement>("log");
+const kindBoxes = [...document.querySelectorAll<HTMLInputElement>('input[name="kind"]')];
+const evidenceEl = $<HTMLParagraphElement>("evidence");
+const giSummary = $<HTMLElement>("gi-summary");
+const giPreview = $<HTMLPreElement>("gi-preview");
 
 let folders: FolderInfo[] = [];
 let selected: FolderInfo | null = null;
@@ -64,7 +84,7 @@ function badge(text: string, cls: string): string {
 function badgesFor(f: FolderInfo): string {
   return [
     f.hasRemote ? badge("auf GitHub", "green") : f.isGitRepo ? badge("git", "blue") : "",
-    f.hasPackageJson ? badge("package.json", "gray") : "",
+    ...f.kinds.map((k) => badge(KIND_LABEL[k], `kind-${k}`)),
   ].join("");
 }
 
@@ -121,6 +141,38 @@ function select(f: FolderInfo) {
   pnpmInit.checked = false;
   renderList();
   renderDetail();
+  detectKinds();
+}
+
+function chosenKinds(): Kind[] {
+  const kinds = kindBoxes.filter((b) => b.checked).map((b) => b.value as Kind);
+  if (pnpmInit.checked && !pnpmInit.disabled && !kinds.includes("node")) kinds.push("node");
+  return kinds;
+}
+
+async function detectKinds() {
+  if (!selected) return;
+  const path = selected.path;
+  const det = await invoke<Detection>("detect_project", { path });
+  if (selected?.path !== path) return;
+  for (const b of kindBoxes) b.checked = det.kinds.includes(b.value as Kind);
+  evidenceEl.textContent = det.evidence.length
+    ? `Erkannt anhand: ${det.evidence.join(", ")}`
+    : "Keine Key-Files gefunden – nur allgemeine Regeln (Editor, OS, .env, Logs).";
+  await updatePreview();
+}
+
+async function updatePreview() {
+  if (!selected) return;
+  const path = selected.path;
+  const p = await invoke<GitignorePreview>("preview_gitignore", { path, kinds: chosenKinds() });
+  if (selected?.path !== path) return;
+  giSummary.textContent = !p.exists
+    ? `Vorschau .gitignore (neu, ${p.added} Regeln)`
+    : p.added
+      ? `Vorschau .gitignore (bestehend, +${p.added} Regeln)`
+      : "Vorschau .gitignore (bestehend, bereits vollständig)";
+  giPreview.textContent = p.content;
 }
 
 function log(line: LogLine) {
@@ -153,6 +205,7 @@ list.addEventListener("click", (e) => {
 });
 
 filterInput.addEventListener("input", renderList);
+for (const b of [...kindBoxes, pnpmInit]) b.addEventListener("change", updatePreview);
 
 $("root-form").addEventListener("submit", (e) => {
   e.preventDefault();
@@ -181,6 +234,7 @@ form.addEventListener("submit", async (e) => {
         private: privateBox.checked,
         pnpmInit: pnpmInit.checked && !pnpmInit.disabled,
         commitMessage: commitMsg.value,
+        kinds: chosenKinds(),
       },
     });
     if (url) {
@@ -201,6 +255,7 @@ form.addEventListener("submit", async (e) => {
     busy = false;
     publishBtn.disabled = false;
     await loadFolders();
+    await updatePreview();
   }
 });
 
